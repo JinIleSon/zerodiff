@@ -112,4 +112,17 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     List<Payment> findWithPaymentKeyCreatedBetween(@Param("from") Instant from, @Param("to") Instant to);
 
     List<Payment> findByStatusOrderByIdDesc(PaymentStatus status, Pageable pageable);
+
+    List<Payment> findByManualReviewTrueOrderByIdDesc(Pageable pageable);
+
+    @Query("select p.status as status, count(p) as count from Payment p group by p.status")
+    List<StatusCount> countByStatus();
+
+    long countByManualReviewTrue();
+
+    interface StatusCount {
+        PaymentStatus getStatus();
+
+        long getCount();
+    }
 }
