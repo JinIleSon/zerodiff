@@ -44,15 +44,15 @@ public class ConfirmSteps {
     }
 
     /** 이미 다른 요청이 승인을 시작했거나 끝낸 결제에 대한 처리. */
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = ApiException.class)
     public Payment rejectDuplicate(String orderNumber, String paymentKey) {
         Payment current = paymentRepository.findByOrderNumber(orderNumber).orElseThrow();
+        history.record(current, PaymentEventType.DUPLICATE_CONFIRM_BLOCKED, PaymentEventSource.API,
+                "PG 호출 없이 차단, 현재 상태=" + current.getStatus());
         if (current.getStatus().isPaid() && paymentKey.equals(current.getPaymentKey())) {
             // 같은 결제를 다시 승인하려는 요청이면 이미 끝난 결과를 돌려준다.
             return current;
         }
-        history.record(current, PaymentEventType.DUPLICATE_CONFIRM_BLOCKED, PaymentEventSource.API,
-                "현재 상태=" + current.getStatus());
         throw switch (current.getStatus()) {
             case IN_PROGRESS, UNKNOWN -> new ApiException(ErrorCode.PAYMENT_IN_PROGRESS);
             default -> new ApiException(ErrorCode.INVALID_PAYMENT_STATE,
