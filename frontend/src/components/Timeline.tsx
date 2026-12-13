@@ -29,11 +29,11 @@ const sourceLabel: Record<string, string> = { API: 'API', RECOVERY: '복구 스�
 export default function Timeline({ events }: { events: PaymentEvent[] }) {
   if (events.length === 0) return <p className="py-3 text-[14px] text-ink-500">아직 기록이 없어요.</p>
   return (
-    <ol className="divide-y divide-ink-200 border-y border-ink-200">
+    <ol className="divide-y divide-ink-200 border-b border-ink-200">
       {events.map((e, i) => {
         const m = meta[e.type] ?? { label: e.type, tone: 'muted' as Tone }
         return (
-          <li key={i} className="grid grid-cols-[104px_1fr] gap-x-4 py-3 md:grid-cols-[120px_1fr_auto]">
+          <li key={i} className="grid grid-cols-[112px_1fr] gap-x-4 py-3 md:grid-cols-[120px_1fr_auto]">
             <span className="mono pt-px text-ink-500">{dateTime(e.createdAt)}</span>
             <div className="min-w-0">
               <p className="flex items-center gap-2 text-[14px] font-semibold"><span className={`size-1.5 shrink-0 ${dot[m.tone]}`} />{m.label}</p>
