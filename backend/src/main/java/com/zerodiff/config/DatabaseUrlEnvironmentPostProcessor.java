@@ -19,7 +19,7 @@ public class DatabaseUrlEnvironmentPostProcessor implements EnvironmentPostProce
 
     @Override
     public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
-        String raw = environment.getProperty("DATABASE_URL");
+        String raw = normalize(environment.getProperty("DATABASE_URL"));
         if (raw == null || !(raw.startsWith("postgres://") || raw.startsWith("postgresql://"))) {
             return;
         }
@@ -36,5 +36,29 @@ public class DatabaseUrlEnvironmentPostProcessor implements EnvironmentPostProce
             }
         }
         environment.getPropertySources().addFirst(new MapPropertySource("databaseUrl", props));
+    }
+
+    /**
+     * Neon 화면에서 복사할 때 딸려 오는 "psql '...'" 접두어, 따옴표, 공백을 걷어 낸다.
+     */
+    static String normalize(String value) {
+        if (value == null) {
+            return null;
+        }
+        String v = value.trim();
+        if (v.startsWith("DATABASE_URL=")) {
+            v = v.substring("DATABASE_URL=".length()).trim();
+        }
+        if (v.startsWith("psql ")) {
+            v = v.substring(5).trim();
+        }
+        if (v.length() >= 2 && (v.startsWith("'") || v.startsWith("\"")) && v.charAt(v.length() - 1) == v.charAt(0)) {
+            v = v.substring(1, v.length() - 1).trim();
+        }
+        // jdbc:postgresql://user:pass@host 처럼 사용자 정보가 붙은 JDBC 주소도 같은 방식으로 나눈다.
+        if (v.startsWith("jdbc:postgresql://") && v.contains("@")) {
+            v = v.substring("jdbc:".length());
+        }
+        return v;
     }
 }
