@@ -1,21 +1,15 @@
+const ok = 'border-emerald-700/30 text-emerald-800'
+const warn = 'border-amber-600/40 text-amber-800 bg-amber-50'
+const bad = 'border-accent/40 text-accent'
+const neutral = 'border-ink-300 text-ink-600'
+const dark = 'border-ink-900 text-ink-900'
+
 const styles: Record<string, string> = {
-  DONE: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
-  PAID: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
-  PROCESSED: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
-  COMPLETED: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
-  UNKNOWN: 'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300',
-  IN_PROGRESS: 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400',
-  READY: 'bg-ink-100 text-ink-600 dark:bg-ink-800 dark:text-ink-300',
-  CREATED: 'bg-ink-100 text-ink-600 dark:bg-ink-800 dark:text-ink-300',
-  RUNNING: 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400',
-  ABORTED: 'bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-300',
-  PAYMENT_FAILED: 'bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-300',
-  FAILED: 'bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-300',
-  PARTIAL_CANCELED: 'bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300',
-  PARTIALLY_REFUNDED: 'bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300',
-  CANCELED: 'bg-ink-100 text-ink-700 dark:bg-ink-800 dark:text-ink-300',
-  REFUNDED: 'bg-ink-100 text-ink-700 dark:bg-ink-800 dark:text-ink-300',
-  IGNORED: 'bg-ink-100 text-ink-500 dark:bg-ink-800 dark:text-ink-400',
+  DONE: ok, PAID: ok, PROCESSED: ok, COMPLETED: ok,
+  UNKNOWN: warn, IN_PROGRESS: dark, RUNNING: dark,
+  READY: neutral, CREATED: neutral, CANCELED: neutral, REFUNDED: neutral, IGNORED: neutral,
+  ABORTED: bad, PAYMENT_FAILED: bad, FAILED: bad,
+  PARTIAL_CANCELED: dark, PARTIALLY_REFUNDED: dark,
 }
 
 const labels: Record<string, string> = {
@@ -25,5 +19,5 @@ const labels: Record<string, string> = {
 }
 
 export default function StatusBadge({ status, raw = false }: { status: string; raw?: boolean }) {
-  return <span className={`chip ${styles[status] ?? 'bg-ink-100 text-ink-600 dark:bg-ink-800'}`}>{raw ? status : labels[status] ?? status}</span>
+  return <span className={`chip ${styles[status] ?? neutral} ${raw ? 'font-mono font-medium' : ''}`}>{raw ? status : labels[status] ?? status}</span>
 }
