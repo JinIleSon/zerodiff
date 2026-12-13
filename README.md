@@ -7,13 +7,23 @@
 - 데모 사이트: https://zerodiff-rosy.vercel.app (프론트 Vercel)
 - API 서버: https://zerodiff-api.onrender.com/api/products (Render, DB는 Neon PostgreSQL)
 - 기술: Java 21, Spring Boot 3.5, JPA, PostgreSQL, Flyway, React 19, TypeScript, Tailwind CSS 4, 토스페이먼츠 결제위젯 v2
-- 테스트: 실제 PostgreSQL에서 도는 통합·단위 테스트 29개, GitHub Actions CI
+- 테스트: 실제 PostgreSQL에서 도는 통합·단위 테스트 30개, GitHub Actions CI
+- 디자인: 29CM 상품 목록과 Stripe 결제 화면을 참고한 흑백·구분선 중심 UI (그라디언트·이모지 아이콘 없음)
 
 > 테스트 결제 환경이라 실제로 돈이 나가지 않습니다. 결제 화면에서 장애 상황을 골라 직접 재현할 수 있어요.
 >
 > 무료 서버라 15분 동안 접속이 없으면 서버가 잠들어요. 첫 접속 때 서버가 깨어나느라 30초~1분 정도 걸리고, 그 뒤로는 바로 응답해요. 따로 켜 둘 필요는 없어요.
 >
 > 토스 결제창은 카드사 본인인증 화면까지 띄웁니다. 인증 없이 흐름만 보고 싶다면 결제 화면 아래의 **결제창 없이 빠르게 체험하기**를 누르세요. 결제창 인증만 모의 PG가 대신하고, 승인·복구·환불·대사는 같은 서버 코드를 탑니다.
+
+
+## 시연 영상
+
+![Zerodiff 시연](docs/demo/zerodiff-demo.gif)
+
+고화질 영상(2분 27초, 한글 자막): [docs/demo/zerodiff-demo.mp4](docs/demo/zerodiff-demo.mp4)
+
+결제와 장애 재현 → 중복 결제 차단 → 승인 후 응답 끊김 자동 복구 → 금액 위변조 차단 → 부분 환불과 PG 단독 취소 → 일일 대사와 불일치 조치 순서로 보여줘요.
 
 ---
 
