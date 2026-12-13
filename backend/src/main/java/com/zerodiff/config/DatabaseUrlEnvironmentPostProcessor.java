@@ -20,7 +20,20 @@ public class DatabaseUrlEnvironmentPostProcessor implements EnvironmentPostProce
     @Override
     public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
         String raw = normalize(environment.getProperty("DATABASE_URL"));
-        if (raw == null || !(raw.startsWith("postgres://") || raw.startsWith("postgresql://"))) {
+        if (raw == null) {
+            return;
+        }
+        if (raw.startsWith("jdbc:")) {
+            environment.getPropertySources().addFirst(
+                    new MapPropertySource("databaseUrl", Map.of("spring.datasource.url", raw)));
+            System.out.println("[zerodiff] DATABASE_URL: JDBC 형식 그대로 사용");
+            return;
+        }
+        if (!(raw.startsWith("postgres://") || raw.startsWith("postgresql://"))) {
+            if (raw.isEmpty() || !raw.startsWith("jdbc:")) {
+                throw new IllegalStateException("[zerodiff] DATABASE_URL에서 postgres 주소를 찾지 못했어요 (값 길이 "
+                        + raw.length() + "자). Neon의 Connection string(postgresql://...)을 그대로 넣어 주세요.");
+            }
             return;
         }
         URI uri = URI.create(raw.replaceFirst("^postgres(ql)?://", "http://"));
@@ -36,27 +49,28 @@ public class DatabaseUrlEnvironmentPostProcessor implements EnvironmentPostProce
             }
         }
         environment.getPropertySources().addFirst(new MapPropertySource("databaseUrl", props));
+        System.out.println("[zerodiff] DATABASE_URL: postgresql:// 형식을 JDBC로 변환 (host=" + uri.getHost() + ")");
     }
 
+    private static final java.util.regex.Pattern URL_IN_TEXT =
+            java.util.regex.Pattern.compile("(jdbc:)?postgres(ql)?://[^\\s'\"\\u200B\\uFEFF]+");
+
     /**
-     * Neon 화면에서 복사할 때 딸려 오는 "psql '...'" 접두어, 따옴표, 공백을 걷어 낸다.
+     * 붙여 넣은 값 어디에 있든 postgres 주소 부분만 골라낸다.
+     * Neon 화면의 "psql '...'" 접두어, 따옴표, "DATABASE_URL=" 같은 키 이름, 보이지 않는 문자도 무시한다.
+     * jdbc:postgresql://user:pass@host 처럼 사용자 정보가 붙은 JDBC 주소는 같은 방식으로 나누고,
+     * 사용자 정보가 없는 jdbc 주소는 그대로 둔다.
      */
     static String normalize(String value) {
         if (value == null) {
             return null;
         }
-        String v = value.trim();
-        if (v.startsWith("DATABASE_URL=")) {
-            v = v.substring("DATABASE_URL=".length()).trim();
+        java.util.regex.Matcher m = URL_IN_TEXT.matcher(value);
+        if (!m.find()) {
+            return value.trim();
         }
-        if (v.startsWith("psql ")) {
-            v = v.substring(5).trim();
-        }
-        if (v.length() >= 2 && (v.startsWith("'") || v.startsWith("\"")) && v.charAt(v.length() - 1) == v.charAt(0)) {
-            v = v.substring(1, v.length() - 1).trim();
-        }
-        // jdbc:postgresql://user:pass@host 처럼 사용자 정보가 붙은 JDBC 주소도 같은 방식으로 나눈다.
-        if (v.startsWith("jdbc:postgresql://") && v.contains("@")) {
+        String v = m.group();
+        if (v.startsWith("jdbc:") && v.contains("@")) {
             v = v.substring("jdbc:".length());
         }
         return v;
