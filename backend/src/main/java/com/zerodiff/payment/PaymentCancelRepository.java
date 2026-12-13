@@ -9,4 +9,6 @@ public interface PaymentCancelRepository extends JpaRepository<PaymentCancel, Lo
     List<PaymentCancel> findByPaymentIdOrderByIdAsc(Long paymentId);
 
     List<PaymentCancel> findTop20ByStatusOrderByIdAsc(CancelStatus status);
+
+    boolean existsByPaymentIdAndStatusIn(Long paymentId, List<CancelStatus> statuses);
 }

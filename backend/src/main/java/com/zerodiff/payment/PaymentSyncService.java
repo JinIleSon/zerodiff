@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.List;
 
 /**
  * PG를 기준(source of truth)으로 우리 결제 상태를 맞춘다.
@@ -22,6 +23,7 @@ public class PaymentSyncService {
     private final PaymentRepository paymentRepository;
     private final PaymentHistory history;
     private final OrderStatusSynchronizer orderStatusSynchronizer;
+    private final PaymentCancelRepository cancelRepository;
 
     @Transactional
     public Payment sync(Long paymentId, PgPayment pg, PaymentEventSource source) {
@@ -35,6 +37,12 @@ public class PaymentSyncService {
             payment.flagManualReview();
             history.record(payment, PaymentEventType.MANUAL_REVIEW_REQUIRED, source,
                     "PG 금액(" + pg.totalAmount() + ")과 주문 금액(" + payment.getAmount() + ")이 다름");
+            return payment;
+        }
+
+        if (payment.getStatus().isPaid() && pg.balanceAmount() != payment.getBalanceAmount()
+                && cancelRepository.existsByPaymentIdAndStatusIn(paymentId, List.of(CancelStatus.REQUESTED, CancelStatus.UNKNOWN))) {
+            // 처리 중인 취소가 있으면 잔액은 취소 흐름이 맞춘다. 여기서 덮어쓰면 예약분이 사라진다.
             return payment;
         }
 
