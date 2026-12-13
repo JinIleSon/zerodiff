@@ -3,7 +3,10 @@ import type {
   ReconciliationItem, ReconciliationRun, WebhookEvent,
 } from './types'
 
-export const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ?? 'http://localhost:8080'
+// 환경변수가 비어 있으면 개발 중엔 로컬 서버, 배포 빌드에선 Render 서버를 쓴다.
+const DEFAULT_API_BASE = import.meta.env.PROD ? 'https://zerodiff-api.onrender.com' : 'http://localhost:8080'
+const ENV_API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim().replace(/\/$/, '')
+export const API_BASE = ENV_API_BASE || DEFAULT_API_BASE
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string) {
