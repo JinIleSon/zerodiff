@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { useState } from 'react'
-import { Play, RefreshCcw } from 'lucide-react'
 import { api } from '../api/client'
 import type { PaymentStatus } from '../api/types'
 import { Page, Spinner, Title } from '../components/Section'
@@ -30,18 +29,18 @@ export default function Admin() {
 
   return (
     <Page>
-      <Title eyebrow="운영 콘솔" sub="결제 상태, 대사 결과, 웹훅 수신 내역을 한눈에 봐요. 데모라 누구나 볼 수 있어요.">정합성 대시보드</Title>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <Title eyebrow="운영 콘솔" sub="결제 상태, 대사 결과, 웹훅 수신 내역을 봐요. 데모라 누구나 열 수 있어요." aside={<span className="text-[12px] text-ink-400">5초마다 새로고침</span>}>정합성 대시보드</Title>
+      <div className="grid grid-cols-2 border-y border-ink-200 md:grid-cols-4">
         <Kpi label="결제 완료" value={s ? s.byStatus.DONE + s.byStatus.PARTIAL_CANCELED : undefined} />
-        <Kpi label="확인 중(결과 불명)" value={s ? s.byStatus.UNKNOWN + s.byStatus.IN_PROGRESS : undefined} tone="amber" />
-        <Kpi label="미해결 대사 불일치" value={s?.unresolvedMismatches} tone="rose" />
-        <Kpi label="수동 확인 필요" value={s?.manualReview} tone="rose" />
+        <Kpi label="확인 중 (결과 불명)" value={s ? s.byStatus.UNKNOWN + s.byStatus.IN_PROGRESS : undefined} tone="warn" />
+        <Kpi label="미해결 대사 불일치" value={s?.unresolvedMismatches} tone="bad" />
+        <Kpi label="수동 확인 필요" value={s?.manualReview} tone="bad" />
       </div>
 
-      <div className="mt-10 flex gap-1 rounded-2xl bg-ink-100 p-1 dark:bg-ink-900 w-fit">
+      <div className="mt-10 flex gap-7 border-b border-ink-200">
         {tabs.map((t) => (
           <button key={t} onClick={() => setTab(t)}
-            className={`rounded-xl px-5 py-2 text-sm font-semibold transition ${tab === t ? 'bg-white shadow-sm dark:bg-ink-700' : 'text-ink-500'}`}>{t}</button>
+            className={`-mb-px border-b-2 pb-2.5 text-[15px] font-semibold transition-colors ${tab === t ? 'border-ink-900 text-ink-900' : 'border-transparent text-ink-400 hover:text-ink-900'}`}>{t}</button>
         ))}
       </div>
       <div className="mt-6">
@@ -53,12 +52,12 @@ export default function Admin() {
   )
 }
 
-function Kpi({ label, value, tone }: { label: string; value?: number; tone?: 'amber' | 'rose' }) {
-  const color = value && tone === 'amber' ? 'text-amber-500' : value && tone === 'rose' ? 'text-rose-500' : ''
+function Kpi({ label, value, tone }: { label: string; value?: number; tone?: 'warn' | 'bad' }) {
+  const color = value && tone === 'warn' ? 'text-amber-600' : value && tone === 'bad' ? 'text-accent' : 'text-ink-900'
   return (
-    <div className="card p-5">
+    <div className="border-ink-200 py-5 pr-4 odd:border-r md:border-r md:px-5 md:first:pl-0 md:last:border-r-0 [&:nth-child(-n+2)]:border-b md:[&:nth-child(-n+2)]:border-b-0 even:pl-4">
       <p className="label">{label}</p>
-      <p className={`mt-1 text-3xl font-bold ${color}`}>{value ?? '–'}</p>
+      <p className={`mono mt-1 text-[32px] font-semibold leading-none ${color}`}>{value ?? '–'}</p>
     </div>
   )
 }
@@ -71,36 +70,38 @@ function PaymentsTab() {
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
-        {filters.map((f) => (
-          <button key={f.value} onClick={() => setFilter(f.value)}
-            className={`rounded-full px-3.5 py-1.5 text-sm font-medium ${filter === f.value ? 'bg-ink-900 text-white dark:bg-white dark:text-ink-900' : 'bg-ink-100 text-ink-600 dark:bg-ink-900 dark:text-ink-300'}`}>{f.label}</button>
-        ))}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap border border-ink-300">
+          {filters.map((f, i) => (
+            <button key={f.value} onClick={() => setFilter(f.value)}
+              className={`px-3 py-1.5 text-[13px] font-medium ${i > 0 ? 'border-l border-ink-300' : ''} ${filter === f.value ? 'bg-ink-900 text-white' : 'text-ink-600 hover:bg-ink-50'}`}>{f.label}</button>
+          ))}
+        </div>
         <button className="btn-ghost btn-sm ml-auto" disabled={recover.isPending} onClick={() => recover.mutate()}>
-          <RefreshCcw size={15} /> 복구 지금 실행
+          {recover.isPending ? <Spinner /> : '복구 지금 실행'}
         </button>
       </div>
-      {recover.data && <p className="mt-2 text-sm text-ink-500">복구 대상 {recover.data.processed}건을 처리했어요.</p>}
-      <div className="mt-4 overflow-x-auto rounded-3xl border border-ink-100 dark:border-ink-900">
-        <table className="w-full min-w-[720px] text-sm">
-          <thead className="bg-ink-50 text-left text-ink-500 dark:bg-ink-900">
+      {recover.data && <p className="mt-2 text-[13px] text-ink-500">복구 대상 {recover.data.processed}건을 처리했어요.</p>}
+      <div className="mt-4 overflow-x-auto">
+        <table className="w-full min-w-[760px] text-[14px]">
+          <thead className="border-y border-ink-900 text-left text-[12px] text-ink-500">
             <tr><Th>주문번호</Th><Th>상태</Th><Th className="text-right">금액</Th><Th className="text-right">잔액</Th><Th>복구 확인</Th><Th>갱신</Th></tr>
           </thead>
-          <tbody className="divide-y divide-ink-100 dark:divide-ink-900">
+          <tbody className="divide-y divide-ink-200">
             {payments.data?.map((p) => (
-              <tr key={p.orderNumber} className="hover:bg-ink-50 dark:hover:bg-ink-900/50">
-                <Td><Link className="font-mono text-brand-500" to={`/orders/${p.orderNumber}`}>{p.orderNumber}</Link></Td>
-                <Td><span className="flex items-center gap-1.5"><StatusBadge status={p.status as PaymentStatus} />{p.manualReview && <span className="chip bg-rose-50 text-rose-600 dark:bg-rose-950">수동</span>}</span></Td>
+              <tr key={p.orderNumber} className="hover:bg-ink-50">
+                <Td><Link className="mono underline-offset-4 hover:underline" to={`/orders/${p.orderNumber}`}>{p.orderNumber}</Link></Td>
+                <Td><span className="flex items-center gap-1.5"><StatusBadge status={p.status as PaymentStatus} />{p.manualReview && <span className="chip border-accent/40 text-accent">수동</span>}</span></Td>
                 <Td className="text-right">{won(p.amount)}</Td>
                 <Td className="text-right">{won(p.balanceAmount)}</Td>
-                <Td>{p.checkCount > 0 ? `${p.checkCount}회 · 다음 ${dateTime(p.nextCheckAt)}` : '-'}</Td>
-                <Td className="text-ink-500">{dateTime(p.updatedAt)}</Td>
+                <Td className="text-ink-600">{p.checkCount > 0 ? <>{p.checkCount}회 · 다음 <span className="mono">{dateTime(p.nextCheckAt)}</span></> : '-'}</Td>
+                <Td className="mono text-ink-500">{dateTime(p.updatedAt)}</Td>
               </tr>
             ))}
           </tbody>
         </table>
         {payments.isLoading && <div className="p-6"><Spinner /></div>}
-        {payments.data?.length === 0 && <p className="p-6 text-ink-500">해당하는 결제가 없어요.</p>}
+        {payments.data?.length === 0 && <p className="border-b border-ink-200 py-10 text-center text-[14px] text-ink-500">해당하는 결제가 없어요.</p>}
       </div>
     </>
   )
@@ -119,47 +120,59 @@ function ReconciliationTab() {
   const resolve = useMutation({ mutationFn: api.admin.resolve, onSuccess: () => qc.invalidateQueries({ queryKey: ['admin'] }) })
 
   return (
-    <div className="grid gap-6 md:grid-cols-[280px_1fr]">
+    <div className="grid gap-8 md:grid-cols-[300px_1fr]">
       <div>
         <button className="btn-primary w-full" disabled={run.isPending} onClick={() => run.mutate()}>
-          {run.isPending ? <Spinner /> : <><Play size={16} /> 오늘 거래 대사 실행</>}
+          {run.isPending ? <Spinner /> : '오늘 거래 대사 실행'}
         </button>
-        <p className="mt-2 text-xs text-ink-400">매일 새벽 4시(KST)에 전날 거래를 자동으로 대사해요.</p>
-        <ul className="mt-4 space-y-2">
+        <p className="mt-2 text-[12px] text-ink-400">매일 새벽 4시(한국 시간)에 전날 거래를 자동으로 대사해요.</p>
+        <ul className="mt-5 divide-y divide-ink-200 border-y border-ink-200">
           {runs.data?.map((r) => (
             <li key={r.id}>
               <button onClick={() => setSelected(r.id)}
-                className={`w-full rounded-2xl p-4 text-left transition ${runId === r.id ? 'bg-brand-50 ring-2 ring-brand-500 dark:bg-brand-500/10' : 'bg-ink-50 dark:bg-ink-900'}`}>
-                <div className="flex items-center justify-between text-sm"><span className="font-semibold">#{r.id} · {r.targetDate}</span><StatusBadge status={r.status} raw /></div>
-                <p className="mt-1 text-xs text-ink-500">PG {r.pgCount} · 우리 {r.internalCount} · 일치 {r.matchedCount} · <b className={r.mismatchCount ? 'text-rose-500' : ''}>불일치 {r.mismatchCount}</b></p>
-                <p className="text-xs text-ink-400">{r.trigger === 'MANUAL' ? '수동' : '자동'} · {dateTime(r.startedAt)}</p>
+                className={`w-full border-l-2 px-3 py-3 text-left transition-colors ${runId === r.id ? 'border-ink-900 bg-ink-50' : 'border-transparent hover:bg-ink-50'}`}>
+                <div className="flex items-center justify-between text-[14px]"><span className="font-semibold">#{r.id} <span className="mono ml-1 font-normal text-ink-500">{r.targetDate}</span></span><StatusBadge status={r.status} raw /></div>
+                <p className="mt-1 text-[12px] text-ink-500">PG {r.pgCount} · 우리 {r.internalCount} · 일치 {r.matchedCount} · <b className={r.mismatchCount ? 'text-accent' : ''}>불일치 {r.mismatchCount}</b></p>
+                <p className="text-[12px] text-ink-400">{r.trigger === 'MANUAL' ? '수동' : '자동'} · <span className="mono">{dateTime(r.startedAt)}</span></p>
               </button>
             </li>
           ))}
         </ul>
-        {runs.data?.length === 0 && <p className="mt-4 text-sm text-ink-500">아직 실행한 대사가 없어요.</p>}
+        {runs.data?.length === 0 && <p className="mt-4 text-[13px] text-ink-500">아직 실행한 대사가 없어요.</p>}
       </div>
       <div>
-        {runId == null ? <p className="text-ink-500">대사를 실행하면 결과가 여기에 나와요.</p> : (
+        {runId == null ? <p className="py-10 text-[14px] text-ink-500">대사를 실행하면 결과가 여기에 나와요.</p> : (
           <>
-            {items.data?.length === 0 && <div className="card p-8 text-center"><p className="text-4xl">0</p><p className="mt-2 text-ink-500">PG와 우리 기록이 모두 일치해요.</p></div>}
-            <ul className="space-y-3">
+            {items.data?.length === 0 && (
+              <div className="border border-ink-200 py-12 text-center">
+                <p className="mono text-[40px] font-semibold leading-none">0</p>
+                <p className="mt-3 text-[14px] text-ink-500">PG와 우리 기록이 모두 일치해요.</p>
+              </div>
+            )}
+            <ul className="space-y-4">
               {items.data?.map((i) => (
-                <li key={i.id} className="card p-5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="chip bg-rose-50 text-rose-600 dark:bg-rose-950 dark:text-rose-300">{mismatchLabel[i.mismatchType] ?? i.mismatchType}</span>
-                    {i.orderNumber && <Link to={`/orders/${i.orderNumber}`} className="font-mono text-sm text-brand-500">{i.orderNumber}</Link>}
-                    <span className="font-mono text-xs text-ink-400">{shortId(i.paymentKey)}</span>
+                <li key={i.id} className="border border-ink-200">
+                  <div className="flex flex-wrap items-center gap-3 border-b border-ink-200 px-4 py-3">
+                    <span className="chip border-accent/40 text-accent">{mismatchLabel[i.mismatchType] ?? i.mismatchType}</span>
+                    {i.orderNumber && <Link to={`/orders/${i.orderNumber}`} className="mono underline-offset-4 hover:underline">{i.orderNumber}</Link>}
+                    <span className="mono ml-auto text-ink-400">{shortId(i.paymentKey)}</span>
                   </div>
-                  <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
-                    <Side title="우리 기록" status={i.internalStatus} amount={i.internalAmount} balance={i.internalBalance} />
-                    <Side title="PG" status={i.pgStatus} amount={i.pgAmount} balance={i.pgBalance} />
+                  <div className="px-4"><table className="w-full text-[14px]">
+                    <thead className="text-left text-[12px] text-ink-500">
+                      <tr className="border-b border-ink-200"><Th>구분</Th><Th>상태</Th><Th className="text-right">금액</Th><Th className="text-right">잔액</Th></tr>
+                    </thead>
+                    <tbody className="divide-y divide-ink-200">
+                      <Side title="우리 기록" status={i.internalStatus} amount={i.internalAmount} balance={i.internalBalance} />
+                      <Side title="PG" status={i.pgStatus} amount={i.pgAmount} balance={i.pgBalance} />
+                    </tbody>
+                  </table></div>
+                  <div className="border-t border-ink-200 px-4 py-3">
+                    {i.resolved ? (
+                      <p className="text-[14px] text-emerald-700">조치 완료: {i.resolution}</p>
+                    ) : (
+                      <button className="btn-primary btn-sm" disabled={resolve.isPending} onClick={() => resolve.mutate(i.id)}>PG 기준으로 맞추기</button>
+                    )}
                   </div>
-                  {i.resolved ? (
-                    <p className="mt-3 text-sm text-emerald-600 dark:text-emerald-400">조치 완료: {i.resolution}</p>
-                  ) : (
-                    <button className="btn-primary btn-sm mt-3" disabled={resolve.isPending} onClick={() => resolve.mutate(i.id)}>PG 기준으로 맞추기</button>
-                  )}
                 </li>
               ))}
             </ul>
@@ -172,35 +185,36 @@ function ReconciliationTab() {
 
 function Side({ title, status, amount, balance }: { title: string; status: string | null; amount: number | null; balance: number | null }) {
   return (
-    <div className="rounded-2xl bg-white p-3 dark:bg-ink-800">
-      <p className="text-xs text-ink-500">{title}</p>
-      <p className="mt-0.5 font-semibold">{status ?? '없음'}</p>
-      {amount != null && <p className="text-xs text-ink-500">금액 {won(amount)} · 잔액 {won(balance ?? 0)}</p>}
-    </div>
+    <tr>
+      <Td className="font-semibold">{title}</Td>
+      <Td className="mono">{status ?? '없음'}</Td>
+      <Td className="text-right">{amount != null ? won(amount) : '-'}</Td>
+      <Td className="text-right">{amount != null ? won(balance ?? 0) : '-'}</Td>
+    </tr>
   )
 }
 
 function WebhooksTab() {
   const hooks = useQuery({ queryKey: ['admin', 'webhooks'], queryFn: api.admin.webhooks, refetchInterval: 5000 })
   return (
-    <div className="overflow-x-auto rounded-3xl border border-ink-100 dark:border-ink-900">
-      <table className="w-full min-w-[640px] text-sm">
-        <thead className="bg-ink-50 text-left text-ink-500 dark:bg-ink-900">
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[680px] text-[14px]">
+        <thead className="border-y border-ink-900 text-left text-[12px] text-ink-500">
           <tr><Th>#</Th><Th>이벤트</Th><Th>주문번호</Th><Th>처리</Th><Th>메모</Th><Th>수신</Th></tr>
         </thead>
-        <tbody className="divide-y divide-ink-100 dark:divide-ink-900">
+        <tbody className="divide-y divide-ink-200">
           {hooks.data?.map((h) => (
             <tr key={h.id}>
-              <Td>{h.id}</Td><Td>{h.eventType ?? '-'}</Td><Td className="font-mono">{h.orderId ?? '-'}</Td>
-              <Td><StatusBadge status={h.status} raw /></Td><Td className="text-ink-500">{h.lastError ?? ''}</Td><Td className="text-ink-500">{dateTime(h.receivedAt)}</Td>
+              <Td className="mono">{h.id}</Td><Td className="mono">{h.eventType ?? '-'}</Td><Td className="mono">{h.orderId ?? '-'}</Td>
+              <Td><StatusBadge status={h.status} raw /></Td><Td className="text-ink-500">{h.lastError ?? ''}</Td><Td className="mono text-ink-500">{dateTime(h.receivedAt)}</Td>
             </tr>
           ))}
         </tbody>
       </table>
-      {hooks.data?.length === 0 && <p className="p-6 text-ink-500">받은 웹훅이 없어요. 토스페이먼츠 개발자센터에 웹훅 주소를 등록하면 여기에 쌓여요.</p>}
+      {hooks.data?.length === 0 && <p className="border-b border-ink-200 py-10 text-center text-[14px] text-ink-500">받은 웹훅이 없어요. 토스페이먼츠 개발자센터에 웹훅 주소를 등록하면 여기에 쌓여요.</p>}
     </div>
   )
 }
 
-const Th = ({ children, className = '' }: { children: React.ReactNode; className?: string }) => <th className={`px-4 py-3 font-medium ${className}`}>{children}</th>
-const Td = ({ children, className = '' }: { children: React.ReactNode; className?: string }) => <td className={`px-4 py-3 ${className}`}>{children}</td>
+const Th = ({ children, className = '' }: { children: React.ReactNode; className?: string }) => <th className={`px-4 py-2.5 font-medium first:pl-0 ${className}`}>{children}</th>
+const Td = ({ children, className = '' }: { children: React.ReactNode; className?: string }) => <td className={`px-4 py-3 first:pl-0 ${className}`}>{children}</td>
