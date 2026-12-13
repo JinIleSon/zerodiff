@@ -55,6 +55,36 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     int transition(@Param("id") Long id, @Param("from") PaymentStatus from, @Param("to") PaymentStatus to,
                    @Param("nextCheckAt") Instant nextCheckAt, @Param("now") Instant now);
 
+    /**
+     * 복구 대상: 결과 불명(UNKNOWN)이거나, 승인 요청 중(IN_PROGRESS) 상태로 오래 멈춘 결제.
+     * 후자는 PG 호출 도중 서버가 재시작된 경우다.
+     */
+    @Query("""
+            select p from Payment p
+             where p.manualReview = false
+               and (p.nextCheckAt is null or p.nextCheckAt <= :now)
+               and (p.status = com.zerodiff.payment.PaymentStatus.UNKNOWN
+                    or (p.status = com.zerodiff.payment.PaymentStatus.IN_PROGRESS and p.updatedAt < :staleBefore))
+             order by p.id
+            """)
+    List<Payment> findRecoveryCandidates(@Param("now") Instant now, @Param("staleBefore") Instant staleBefore,
+                                         Pageable pageable);
+
+    /**
+     * 복구 작업 선점. next_check_at을 잠깐 미래로 밀어 다른 서버 인스턴스가 같은 결제를 동시에 처리하지 않게 한다.
+     * 행 잠금을 PG 조회 내내 잡고 있지 않아도 되는 방식(lease)이다.
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            update Payment p
+               set p.nextCheckAt = :lease, p.checkCount = p.checkCount + 1
+             where p.id = :id
+               and p.manualReview = false
+               and (p.nextCheckAt is null or p.nextCheckAt <= :now)
+               and p.status in (com.zerodiff.payment.PaymentStatus.UNKNOWN, com.zerodiff.payment.PaymentStatus.IN_PROGRESS)
+            """)
+    int claimForRecovery(@Param("id") Long id, @Param("now") Instant now, @Param("lease") Instant lease);
+
     List<Payment> findAllByOrderByIdDesc(Pageable pageable);
 
     List<Payment> findByStatusOrderByIdDesc(PaymentStatus status, Pageable pageable);
