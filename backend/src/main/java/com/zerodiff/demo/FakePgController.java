@@ -4,7 +4,7 @@ import com.zerodiff.pg.FakePgClient;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -20,7 +20,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/dev/fake-pg")
 @RequiredArgsConstructor
-@ConditionalOnBean(FakePgClient.class)
+@ConditionalOnProperty(name = "zerodiff.pg.mode", havingValue = "fake")
 public class FakePgController {
 
     private final FakePgClient fakePgClient;
