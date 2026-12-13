@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
@@ -74,6 +75,7 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
      * 복구 작업 선점. next_check_at을 잠깐 미래로 밀어 다른 서버 인스턴스가 같은 결제를 동시에 처리하지 않게 한다.
      * 행 잠금을 PG 조회 내내 잡고 있지 않아도 되는 방식(lease)이다.
      */
+    @Transactional
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
             update Payment p
