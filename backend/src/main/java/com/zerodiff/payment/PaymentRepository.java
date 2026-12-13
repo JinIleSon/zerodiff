@@ -1,0 +1,61 @@
+package com.zerodiff.payment;
+
+import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+
+public interface PaymentRepository extends JpaRepository<Payment, Long> {
+
+    Optional<Payment> findByOrderNumber(String orderNumber);
+
+    Optional<Payment> findByPaymentKey(String paymentKey);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Payment p where p.id = :id")
+    Optional<Payment> findByIdForUpdate(@Param("id") Long id);
+
+    /** 주문당 결제 행은 하나. 동시에 들어와도 한 행만 생긴다. */
+    @Modifying
+    @Query(value = """
+            INSERT INTO payment (order_id, order_number, amount, balance_amount, status)
+            VALUES (:orderId, :orderNumber, :amount, :amount, 'READY')
+            ON CONFLICT (order_id) DO NOTHING
+            """, nativeQuery = true)
+    int insertReadyIfAbsent(@Param("orderId") Long orderId, @Param("orderNumber") String orderNumber,
+                            @Param("amount") long amount);
+
+    /**
+     * 상태 전이를 조건부 UPDATE 한 번으로 처리한다.
+     * "현재 상태가 from일 때만 to로 바꾼다"가 원자적으로 실행되므로, 같은 결제에 승인 요청이
+     * 동시에 여러 번 들어와도 PG를 호출할 권한은 영향받은 행이 1인 요청 하나만 얻는다.
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            update Payment p
+               set p.status = :to, p.paymentKey = :paymentKey, p.updatedAt = :now
+             where p.id = :id and p.status = :from
+            """)
+    int startConfirm(@Param("id") Long id, @Param("paymentKey") String paymentKey,
+                     @Param("from") PaymentStatus from, @Param("to") PaymentStatus to, @Param("now") Instant now);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            update Payment p
+               set p.status = :to, p.nextCheckAt = :nextCheckAt, p.updatedAt = :now
+             where p.id = :id and p.status = :from
+            """)
+    int transition(@Param("id") Long id, @Param("from") PaymentStatus from, @Param("to") PaymentStatus to,
+                   @Param("nextCheckAt") Instant nextCheckAt, @Param("now") Instant now);
+
+    List<Payment> findAllByOrderByIdDesc(Pageable pageable);
+
+    List<Payment> findByStatusOrderByIdDesc(PaymentStatus status, Pageable pageable);
+}
