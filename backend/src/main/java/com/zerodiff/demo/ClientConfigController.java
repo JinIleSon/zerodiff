@@ -18,7 +18,9 @@ public class ClientConfigController {
     public Map<String, Object> config() {
         return Map.of(
                 "pgMode", pgProperties.mode(),
-                "tossClientKey", pgProperties.clientKey() == null ? "" : pgProperties.clientKey()
+                "tossClientKey", pgProperties.clientKey() == null ? "" : pgProperties.clientKey(),
+                // 토스 모드에서는 결제창 없이 체험하는 모의 PG도 함께 쓸 수 있다.
+                "simulatorAvailable", "toss".equals(pgProperties.mode())
         );
     }
 }
