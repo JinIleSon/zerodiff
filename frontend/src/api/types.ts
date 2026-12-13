@@ -44,7 +44,7 @@ export type PaymentDetail = { payment: Payment; events: PaymentEvent[]; cancels:
 
 export type DemoScenario = 'NONE' | 'TIMEOUT_AFTER_APPROVAL' | 'TIMEOUT_BEFORE_PG'
 
-export type ClientConfig = { pgMode: 'toss' | 'fake'; tossClientKey: string }
+export type ClientConfig = { pgMode: 'toss' | 'fake'; tossClientKey: string; simulatorAvailable?: boolean }
 
 export type AdminSummary = { byStatus: Record<PaymentStatus, number>; manualReview: number; unresolvedMismatches: number }
 

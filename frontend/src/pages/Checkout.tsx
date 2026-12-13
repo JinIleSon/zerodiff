@@ -53,7 +53,9 @@ export default function Checkout() {
     })()
   }, [isToss, config.data, order.data])
 
-  const pay = async () => {
+  const canSimulate = isToss && config.data?.simulatorAvailable === true
+
+  const pay = async (useSimulator = false) => {
     if (!order.data) return
     setPaying(true)
     setError(null)
@@ -62,7 +64,11 @@ export default function Checkout() {
       if (tamper) sessionStorage.setItem(tamperKey(orderNumber), '1')
       else sessionStorage.removeItem(tamperKey(orderNumber))
 
-      if (isToss && widgets) {
+      if (useSimulator) {
+        // 결제창 인증만 모의 PG가 대신한다. 승인부터는 토스 결제와 같은 서버 코드를 탄다.
+        const { paymentKey } = await api.simAuthenticate(orderNumber, amount)
+        navigate(`/payments/success?paymentKey=${paymentKey}&orderId=${orderNumber}&amount=${amount}`)
+      } else if (isToss && widgets) {
         await widgets.requestPayment({
           orderId: orderNumber,
           orderName: order.data.orderName,
@@ -140,10 +146,19 @@ export default function Checkout() {
       )}
 
       {error && <p className="mt-4 text-sm text-rose-500">{error}</p>}
-      <button className="btn-primary mt-6 h-14 w-full text-lg" disabled={paying || (isToss && !ready)} onClick={pay}>
+      <button className="btn-primary mt-6 h-14 w-full text-lg" disabled={paying || (isToss && !ready)} onClick={() => pay()}>
         {paying ? <Spinner /> : `${won(amount)} 결제하기`}
       </button>
       {isToss && <p className="mt-3 text-center text-xs text-ink-400">토스페이먼츠 테스트 환경이라 실제로 돈이 나가지 않아요.</p>}
+      {canSimulate && (
+        <div className="mt-6 rounded-3xl bg-ink-50 p-5 text-center dark:bg-ink-900">
+          <p className="text-sm text-ink-500">카드사 본인인증 화면 없이 바로 확인하고 싶다면</p>
+          <button className="btn mt-3 h-12 w-full bg-white text-brand-600 ring-1 ring-ink-200 hover:bg-brand-50 dark:bg-ink-800 dark:text-brand-300 dark:ring-ink-700" disabled={paying} onClick={() => pay(true)}>
+            결제창 없이 빠르게 체험하기
+          </button>
+          <p className="mt-2 text-xs text-ink-400">결제창 인증만 모의 PG가 대신하고, 승인·복구·환불·대사는 같은 서버 코드로 처리돼요.</p>
+        </div>
+      )}
     </Page>
   )
 }

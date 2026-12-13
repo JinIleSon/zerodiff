@@ -44,6 +44,8 @@ export const api = {
 
   setScenario: (orderNumber: string, scenario: DemoScenario) =>
     request(`/api/demo/orders/${orderNumber}/scenario`, { method: 'PUT', body: JSON.stringify({ scenario }) }),
+  simAuthenticate: (orderId: string, amount: number) =>
+    post<{ paymentKey: string }>('/api/demo/sim-pg/authenticate', { orderId, amount }).then((r) => r.data),
   fakeAuthenticate: (orderId: string, amount: number) =>
     post<{ paymentKey: string }>('/api/dev/fake-pg/authenticate', { orderId, amount }).then((r) => r.data),
   pgSideCancel: (orderNumber: string, amount?: number) =>
