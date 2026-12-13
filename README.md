@@ -4,11 +4,16 @@
 
 이름은 PG 거래내역과 우리 주문 기록의 차이(diff)를 0으로 만든다는 뜻이에요.
 
-- 데모: 배포 후 추가 예정 (프론트 Vercel, API Render)
+- 데모 사이트: https://zerodiff-rosy.vercel.app (프론트 Vercel)
+- API 서버: https://zerodiff-api.onrender.com/api/products (Render, DB는 Neon PostgreSQL)
 - 기술: Java 21, Spring Boot 3.5, JPA, PostgreSQL, Flyway, React 19, TypeScript, Tailwind CSS 4, 토스페이먼츠 결제위젯 v2
-- 테스트: 실제 PostgreSQL에서 도는 통합 테스트 13개, GitHub Actions CI
+- 테스트: 실제 PostgreSQL에서 도는 통합·단위 테스트 29개, GitHub Actions CI
 
 > 테스트 결제 환경이라 실제로 돈이 나가지 않습니다. 결제 화면에서 장애 상황을 골라 직접 재현할 수 있어요.
+>
+> 무료 서버라 15분 동안 접속이 없으면 서버가 잠들어요. 첫 접속 때 서버가 깨어나느라 30초~1분 정도 걸리고, 그 뒤로는 바로 응답해요. 따로 켜 둘 필요는 없어요.
+>
+> 토스 결제창은 카드사 본인인증 화면까지 띄웁니다. 인증 없이 흐름만 보고 싶다면 결제 화면 아래의 **결제창 없이 빠르게 체험하기**를 누르세요. 결제창 인증만 모의 PG가 대신하고, 승인·복구·환불·대사는 같은 서버 코드를 탑니다.
 
 ---
 
