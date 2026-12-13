@@ -107,5 +107,9 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     List<Payment> findAllByOrderByIdDesc(Pageable pageable);
 
+    /** 대사 대상: 해당 기간에 만들어졌고 PG 결제키가 있는 결제 */
+    @Query("select p from Payment p where p.paymentKey is not null and p.createdAt >= :from and p.createdAt < :to")
+    List<Payment> findWithPaymentKeyCreatedBetween(@Param("from") Instant from, @Param("to") Instant to);
+
     List<Payment> findByStatusOrderByIdDesc(PaymentStatus status, Pageable pageable);
 }
