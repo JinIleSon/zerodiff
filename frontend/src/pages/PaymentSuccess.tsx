@@ -67,7 +67,7 @@ export default function PaymentSuccess() {
         <h1 className="text-[26px] font-bold tracking-[-0.03em] md:text-[30px]">{heading}</h1>
         {state.kind === 'error' && <p className="mt-2 text-[15px] text-ink-600">{state.message}</p>}
         {state.kind === 'error' && state.code === 'AMOUNT_MISMATCH' && (
-          <p className="mt-1 text-[14px] text-ink-500">{won(sentAmount)}로 승인을 요청했지만 주문 금액은 {won(amount)}예요. PG는 호출하지 않았어요.</p>
+          <p className="mt-1 text-[14px] text-ink-500">승인 요청 금액은 {won(sentAmount)}, 주문 금액은 {won(amount)}이라 PG를 호출하지 않았어요.</p>
         )}
         {pending && <p className="mt-2 text-[15px] text-ink-600">PG 응답이 끊겼어요. 돈이 두 번 나가지 않도록 PG에 직접 물어보고 결과를 확정할게요.</p>}
         {state.kind === 'done' && state.replayed && <p className="mt-2 text-[14px] text-ink-500">같은 요청이라 저장해 둔 결과를 그대로 돌려받았어요.</p>}
