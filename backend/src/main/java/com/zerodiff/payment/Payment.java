@@ -64,6 +64,14 @@ public class Payment extends BaseTimeEntity {
         this.manualReview = false;
     }
 
+    /**
+     * 취소 성공 후 상태만 맞춘다. 잔액은 예약 단계에서 이미 차감돼 있다.
+     * PG 잔액으로 덮어쓰면 아직 처리 중인 다른 취소의 예약분이 되살아나 초과 환불 위험이 생긴다.
+     */
+    void applyCancelResult() {
+        this.status = balanceAmount == 0 ? PaymentStatus.CANCELED : PaymentStatus.PARTIAL_CANCELED;
+    }
+
     void abort(String code, String message) {
         this.status = PaymentStatus.ABORTED;
         this.failureCode = code;

@@ -87,6 +87,24 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
             """)
     int claimForRecovery(@Param("id") Long id, @Param("now") Instant now, @Param("lease") Instant lease);
 
+    /**
+     * 취소 금액을 먼저 잔액에서 빼 둔다(예약). 잔액이 모자라면 0행.
+     * 부분 취소 요청이 동시에 여러 개 와도 잔액보다 많이 환불되지 않는다.
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            update Payment p
+               set p.balanceAmount = p.balanceAmount - :amount
+             where p.id = :id
+               and p.balanceAmount >= :amount
+               and p.status in (com.zerodiff.payment.PaymentStatus.DONE, com.zerodiff.payment.PaymentStatus.PARTIAL_CANCELED)
+            """)
+    int reserveCancel(@Param("id") Long id, @Param("amount") long amount);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update Payment p set p.balanceAmount = p.balanceAmount + :amount where p.id = :id")
+    int releaseCancel(@Param("id") Long id, @Param("amount") long amount);
+
     List<Payment> findAllByOrderByIdDesc(Pageable pageable);
 
     List<Payment> findByStatusOrderByIdDesc(PaymentStatus status, Pageable pageable);
